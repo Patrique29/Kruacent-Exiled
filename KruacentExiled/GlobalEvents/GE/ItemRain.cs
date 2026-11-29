@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using KruacentExiled.Misc.Utils;
 using System.Linq;
+using GlobalEventFramework.API.Enums;
 
 namespace KruacentExiled.GlobalEvents.GE
 {
@@ -26,6 +27,7 @@ namespace KruacentExiled.GlobalEvents.GE
         ///<inheritdoc/>
         public override int DefaultWeightedChance => 1;
 
+        public override ImpactLevel ImpactLevel => ImpactLevel.Low;
         public int Cooldown { get; set; } = 120;
         public int NbItemSpawned { get; set; } = 5;
 
