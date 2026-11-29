@@ -148,8 +148,16 @@ namespace KruacentExiled.Misc.Features.ScpProximityChat
             speaker.transform.parent = player.Transform;
             speaker.transform.localPosition = Vector3.zero;
 
+            players.Add(audioPlayer);
             _voices[player] = new ProximityVoice() { AudioPlayer = audioPlayer };
         }
+
+        /// <summary>
+        /// to avoid auto destruction in <see cref="Audio.Patches.AudioPlayerPatches.DestroyPatch"/>
+        /// </summary>
+        private static HashSet<AudioPlayer> players = new HashSet<AudioPlayer>();
+
+        public static IReadOnlyCollection<AudioPlayer> Players => players;
 
         private void Disable(Player player)
         {
@@ -159,6 +167,7 @@ namespace KruacentExiled.Misc.Features.ScpProximityChat
             {
                 if (voice.AudioPlayer != null)
                 {
+                    players.Remove(voice.AudioPlayer);
                     voice.AudioPlayer.RemoveSpeaker("voice");
                     voice.AudioPlayer.Destroy();
                 }
@@ -166,6 +175,7 @@ namespace KruacentExiled.Misc.Features.ScpProximityChat
                 voice.Decoder.Dispose();
                 voice.Encoder.Dispose();
                 _voices.Remove(player);
+                
             }
         }
 

@@ -1,6 +1,7 @@
 ﻿using HarmonyLib;
 using InventorySystem.Items.ThrowableProjectiles;
 using KE.Utils.API.Features;
+using KruacentExiled.Misc.Features.ScpProximityChat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +18,13 @@ namespace KruacentExiled.Audio.Patches
         {
             public static void Prefix(AudioPlayer __instance)
             {
+
+                if (ScpProximityChatHandler.Players.Contains(__instance))
+                {
+                    return;
+                }
+
+
                 if (__instance.ClipsById.Count == 0)
                 {
                     foreach (string speaker in __instance.SpeakersByName.Keys.ToList())
