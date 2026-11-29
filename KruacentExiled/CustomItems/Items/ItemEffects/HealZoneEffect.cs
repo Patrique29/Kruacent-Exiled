@@ -1,4 +1,5 @@
 ﻿using Exiled.API.Features;
+using Exiled.API.Features.Pools;
 using Exiled.API.Features.Toys;
 using Exiled.Events.EventArgs.Map;
 using Exiled.Events.EventArgs.Player;
@@ -7,11 +8,31 @@ using MEC;
 using PlayerRoles;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace KruacentExiled.CustomItems.Items.ItemEffects
 {
     public class HealZoneEffect : CustomItemEffect
     {
+        private readonly float _maxHeal;
+        private readonly float _time;
+        private readonly float _cooldown;
+        private readonly float _zoneSize;
+
+        /// <summary>
+        /// Creates a new instances of HealZoneEffect
+        /// </summary>
+        /// <param name="maxHeal">the max amout of heal per player</param>
+        /// <param name="time">The time the zone is spawned in seconds</param>
+        /// <param name="cooldown">The time between two 1 HP heal of a player in the zone</param>
+        public HealZoneEffect(float maxHeal = 100, float timeSpawned = 20,float cooldown = .1f, float zoneSize = 5f)
+        {
+            _maxHeal = maxHeal;
+            _time = timeSpawned;
+            _cooldown = cooldown;
+            _zoneSize = zoneSize;
+        }
+
 
         public override void Effect(UsedItemEventArgs ev)
         {
@@ -29,70 +50,62 @@ namespace KruacentExiled.CustomItems.Items.ItemEffects
 
         private void SetZone(Player player, Vector3 position)
         {
-            float cylinderSize = 5;
-
             Player playerThrowingGrenade = player;
             Vector3 healZonePosition = position;
-            Primitive wall = Primitive.Create(PrimitiveType.Cylinder, healZonePosition, null, new Vector3(cylinderSize, 0.01f, cylinderSize), true);
-            wall.Collidable = false;
-            wall.Visible = true;
+            Primitive zone = Primitive.Create(PrimitiveType.Cylinder, healZonePosition, null, new Vector3(_zoneSize, 0.01f, _zoneSize), false);
+            zone.Collidable = false;
+            zone.Visible = true;
+            zone.Spawn();
 
-            wall.Color = Color.green;
+            zone.Color = Color.green;
 
-            var coroutineHandler = Timing.RunCoroutine(HealZoneHeal(wall.Position, cylinderSize, playerThrowingGrenade));
-
-            Timing.CallDelayed(20, () =>
-            {
-                wall.UnSpawn();
-                Timing.KillCoroutines(coroutineHandler);
-                wall.Destroy();
-            });
+            Timing.RunCoroutine(HealZoneHeal(zone.Position, playerThrowingGrenade, zone, _time));
         }
 
-        private IEnumerator<float> HealZoneHeal(Vector3 wallPosition, float cylinderSize, Player playerThrowingGrenade)
+        private IEnumerator<float> HealZoneHeal(Vector3 wallPosition, Player playerThrowingGrenade,Primitive zone, float time)
         {
-            Dictionary<Player, int> playerHealedAmounts = new Dictionary<Player, int>();
-
+            Dictionary<Player, int> playerHealedAmounts = UnityEngine.Pool.DictionaryPool<Player, int>.Get();
 
             Team team = playerThrowingGrenade.Role.Team;
-
-
-            while (true)
+            try
             {
-                foreach (Player player in Player.List)
+                while (time > 0)
                 {
-
-                    // Check if a player is in the zone.
-                    if (IsPlayerInZone(player, wallPosition, cylinderSize))
+                    foreach (Player player in Player.Enumerable)
                     {
-                        if (team == player.Role.Team)
+                        if (IsPointInZone(player.Position, wallPosition, _zoneSize))
                         {
-                            if (!playerHealedAmounts.ContainsKey(player))
+                            if (team == player.Role.Team)
                             {
-                                playerHealedAmounts[player] = 0;
-                            }
-
-
-
-                            if (playerHealedAmounts[player] <= 100)
-                            {
-                                player.Heal(1);
-                                playerHealedAmounts[player] += 1;
+                                if (!playerHealedAmounts.ContainsKey(player))
+                                {
+                                    playerHealedAmounts[player] = 0;
+                                }
+                                if (playerHealedAmounts[player] <= _maxHeal)
+                                {
+                                    player.Heal(1);
+                                    playerHealedAmounts[player] += 1;
+                                }
                             }
                         }
                     }
+                    time -= _cooldown;
+                    yield return Timing.WaitForSeconds(_cooldown);
                 }
-
-                // Waiting 0.5s before re-check.
-                yield return Timing.WaitForSeconds(0.1f);
+            }
+            finally
+            {
+                zone.Destroy();
+                UnityEngine.Pool.DictionaryPool<Player, int>.Release(playerHealedAmounts);
             }
         }
 
-        private bool IsPlayerInZone(Player player, Vector3 zonePosition, float radius)
+        internal static bool IsPointInZone(Vector3 point, Vector3 zonePosition, float radius)
         {
-            float distance = Vector3.Distance(new Vector3(player.Position.x, 0, player.Position.z),
-                                               new Vector3(zonePosition.x, 0, zonePosition.z));
-            return distance <= radius / 2;
+            Vector3 offset = point - zonePosition;
+            offset.y = 0;
+
+            return offset.sqrMagnitude <= (radius * radius) / 4;
         }
     }
 }
