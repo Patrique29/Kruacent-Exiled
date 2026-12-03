@@ -46,19 +46,13 @@ namespace KruacentExiled.Misc.Features.SCPRebalance
         {
             Exiled.Events.Handlers.Player.ChangingRole += BecomingSCP;
             Exiled.Events.Handlers.Player.Left += OnPlayerLeft;
-            Exiled.Events.Handlers.Server.RoundStarted += OnRoundStarted;
         }
 
         public void UnsubscribeEvents()
         {
             Exiled.Events.Handlers.Player.ChangingRole -= BecomingSCP;
             Exiled.Events.Handlers.Player.Left -= OnPlayerLeft;
-            Exiled.Events.Handlers.Server.RoundStarted -= OnRoundStarted;
 
-            ClearAllCoroutines();
-        }
-        private void OnRoundStarted()
-        {
             ClearAllCoroutines();
         }
 
@@ -96,7 +90,13 @@ namespace KruacentExiled.Misc.Features.SCPRebalance
         
         private void ApplyBuff(Player player, float healthIncrease)
         {
-            _activeBuffCoroutines.Remove(player);
+            if (!_activeBuffCoroutines.Remove(player))
+            {
+                return;
+            }
+
+
+
             if (player == null || !player.IsConnected || !player.IsAlive || !SCPTeam.IsSCP(player.ReferenceHub))
             {
                 KELog.Debug("player not ok");
