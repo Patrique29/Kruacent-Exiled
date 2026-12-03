@@ -9,6 +9,7 @@ using KruacentExiled.CustomItems.API.Enum;
 using KruacentExiled.CustomItems.API.Features;
 using KruacentExiled.CustomItems.API.Interface;
 using KruacentExiled.CustomItems.Events.CustomItem.EventArgs;
+using KruacentExiled.Extensions;
 using MEC;
 using PlayerRoles;
 using PlayerRoles.Ragdolls;
@@ -220,8 +221,7 @@ namespace KruacentExiled.CustomItems.Items
 
             yield return Timing.WaitForSeconds(0.2f);
             shockLight.Destroy();
-
-            patient.Role.Set(previousRole, SpawnReason.Revived, RoleSpawnFlags.None);
+            patient.ChangeRole(previousRole, SpawnReason.None, RoleSpawnFlags.None);
             OnRevivedByDefibrilator(new RevivedByDefibrillatorArgs(patient, medic));
 
             yield return Timing.WaitForSeconds(0.4f);
