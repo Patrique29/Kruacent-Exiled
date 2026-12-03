@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace KruacentExiled.Test.Attributes
 {
     [AttributeUsage(AttributeTargets.Method,AllowMultiple = true)]
-    sealed class TestCaseAttribute : Attribute
+    public sealed class TestCaseAttribute : Attribute
     {
 
         public object[] Arguments { get; }

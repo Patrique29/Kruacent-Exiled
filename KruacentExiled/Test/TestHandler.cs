@@ -3,6 +3,7 @@ using Exiled.API.Features;
 using InventorySystem.Items.Firearms.Modules.Scp127;
 using KE.Utils.API;
 using KruacentExiled.Test.Attributes;
+using MEC;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -16,13 +17,175 @@ namespace KruacentExiled.Test
 {
     public class TestHandler
     {
+        /// <summary>
+        /// Starts all of the tests with the calling assembly
+        /// </summary>
         public void Start()
         {
-            Assembly assembly = Assembly.GetCallingAssembly();
+            StartUnitTest();
+            StartInGameTest();
+        }
 
+        public void StartUnitTest()
+        {
+            Assembly assembly = Assembly.GetCallingAssembly();
+            UnitTest(assembly);
+        }
+
+
+        public void StartInGameTest()
+        {
+            Assembly assembly = Assembly.GetCallingAssembly();
+            Timing.RunCoroutine(InGame(assembly));
+        }
+
+
+        private IEnumerator<float> InGame(Assembly assembly)
+        {
             int count = 0;
             int countSuccess = 0;
 
+            foreach(Player player in Player.Enumerable)
+            {
+                player.Role.Set(PlayerRoles.RoleTypeId.Overwatch);
+            }
+
+            yield return Timing.WaitForSeconds(1);
+            bool wasLocked = Round.IsLocked;
+            Round.IsLocked = true;
+            Round.Start();
+
+            yield return Timing.WaitForSeconds(5);
+
+            foreach (Type type in assembly.GetTypes())
+            {
+                if (!type.IsDefined(typeof(TestClassAttribute), true))
+                    continue;
+
+                if (type.IsAbstract)
+                    continue;
+
+                object instance = Activator.CreateInstance(type);
+
+                MethodInfo[] methods = type.GetMethods(
+                    BindingFlags.Public | BindingFlags.Instance
+                );
+
+                MethodInfo onEndMethod = null;
+                MethodInfo setupMethod = null;
+
+
+                foreach(MethodInfo method in methods)
+                {
+                    if (method.IsDefined(typeof(OnEndAttribute), true))
+                    {
+                        onEndMethod = method;
+                    }
+                    if (method.IsDefined(typeof(SetupAttribute), true))
+                    {
+                        setupMethod = method;
+                    }
+                }
+
+
+
+
+
+                foreach (MethodInfo method in methods)
+                {
+                    if (method.IsDefined(typeof(InGameTestAttribute), true))
+                    {
+                        count++;
+
+                        setupMethod?.Invoke(instance, null);
+
+
+
+
+                        float timeout = 60;
+                        DateTime deadline = DateTime.UtcNow.AddSeconds(timeout);
+                        Exception error = null;
+                        IEnumerator<float> steps = null;
+
+                        try
+                        {
+                            LogExecuting(method.Name);
+                            steps = method.Invoke(instance, null) as IEnumerator<float>;
+                        }
+                        catch (TargetInvocationException e)
+                        {
+                            error = e.InnerException ?? e;
+                        }
+                        catch (Exception e)
+                        {
+                            error = e;
+                        }
+
+                        while(steps != null && error == null)
+                        {
+                            if (DateTime.UtcNow > deadline)
+                            {
+                                error = new TimeoutException($"timed out : {timeout}s");
+                                break;
+                            }
+
+
+                            bool hasNext;
+                            try
+                            {
+                                hasNext = steps.MoveNext();
+                            }
+                            catch (Exception e)
+                            {
+                                error = e;
+                                break;
+                            }
+
+                            if (!hasNext)
+                            {
+                                break;
+                            }
+
+                            yield return steps.Current;
+                        }
+
+                        onEndMethod?.Invoke(instance, null);
+
+
+                        if (error == null)
+                        {
+                            LogSuccess();
+                            countSuccess++;
+                        }
+                        else
+                        {
+                            LogFail(error.ToString());
+                        }
+                    }
+
+                }
+            }
+
+
+
+            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.Cyan);
+            int testFailed = count - countSuccess;
+            if (testFailed > 0)
+            {
+                Log.SendRaw($"Test failed : {testFailed}/{count}", ConsoleColor.DarkRed);
+            }
+
+
+            Round.IsLocked = wasLocked;
+            yield return 0;
+        }
+
+
+
+        private void UnitTest(Assembly assembly)
+        {
+            int count = 0;
+            int countSuccess = 0;
             foreach (Type type in assembly.GetTypes())
             {
                 if (!type.IsDefined(typeof(TestClassAttribute), true))
@@ -42,7 +205,7 @@ namespace KruacentExiled.Test
                     if (method.IsDefined(typeof(TestMethodAttribute), true))
                     {
                         count++;
-                        if(ExecuteTest(instance, method, null))
+                        if (ExecuteTest(instance, method, null))
                         {
                             countSuccess++;
                         }
@@ -57,30 +220,30 @@ namespace KruacentExiled.Test
                     foreach (TestCaseAttribute testCase in testCases)
                     {
                         count++;
-                        if(ExecuteTest(instance, method, testCase.Arguments))
+                        if (ExecuteTest(instance, method, testCase.Arguments))
                         {
                             countSuccess++;
                         }
                     }
                 }
             }
-
-            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.DarkGreen);
+            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.Cyan);
             int testFailed = count - countSuccess;
-            if(testFailed > 0)
+            if (testFailed > 0)
             {
                 Log.SendRaw($"Test failed : {testFailed}/{count}", ConsoleColor.DarkRed);
             }
-            
 
         }
+
+
         private bool ExecuteTest(object instance, MethodInfo method, object[] arguments)
         {
             Stopwatch stopwatch = new Stopwatch();
             bool result = false;
             try
             {
-                LogExecuting(method);
+                LogExecuting(method.Name);
                 stopwatch.Start();
                 method.Invoke(instance, arguments ?? Array.Empty<object>());
                 stopwatch.Stop();
@@ -131,9 +294,9 @@ namespace KruacentExiled.Test
             Log.SendRaw("Success", ConsoleColor.DarkGreen);
         }
 
-        private void LogExecuting(MethodInfo method)
+        private void LogExecuting(string name)
         {
-            Log.SendRaw($"Executing: {method.Name}", ConsoleColor.White);
+            Log.SendRaw($"Executing: {name}", ConsoleColor.White);
         }
 
     }
