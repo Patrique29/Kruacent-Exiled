@@ -1,4 +1,5 @@
-﻿using Exiled.API.Features;
+﻿using Exiled.API.Extensions;
+using Exiled.API.Features;
 using Exiled.API.Features.Pools;
 using HintServiceMeow.Core.Enum;
 using HintServiceMeow.Core.Models.Arguments;
@@ -50,10 +51,18 @@ namespace KruacentExiled.CustomRoles.API.Features
 
         public void Stop(Player player)
         {
+            
             if (PlayersHints.TryGetValue(player, out var hints))
             {
                 foreach (AbstractHint hint in hints)
                 {
+                    DisplayHandler.Instance.RemoveHint(player,hint);
+
+                    if (AddonHints.TryGetValue(hint,out var addonHint))
+                    {
+                        DisplayHandler.Instance.RemoveHint(player, addonHint);
+                    }
+
                     AddonHints.Remove(hint);
                 }
                 PlayersHints.Remove(player);
@@ -62,7 +71,10 @@ namespace KruacentExiled.CustomRoles.API.Features
 
         public void Reset()
         {
-            PlayersHints.Clear();
+            foreach(Player player in PlayersHints.Keys.ToList())
+            {
+                Stop(player);
+            }
             AddonHints.Clear();
             addonAbilitiesexception.Clear();
         }
@@ -71,6 +83,12 @@ namespace KruacentExiled.CustomRoles.API.Features
         private string UpdateHint(AutoContentUpdateArg arg)
         {
             Player player = Player.Get(arg.PlayerDisplay.ReferenceHub);
+
+            if (!PlayersHints.ContainsKey(player))
+            {
+                return " ";
+            }
+
             int index = PlayersHints[player].FindIndex(h => h == arg.Hint);
             if (KEAbilities.PlayersAbility[player].TryGet(index, out KEAbilities ability))
             {
@@ -95,6 +113,13 @@ namespace KruacentExiled.CustomRoles.API.Features
         private string UpdateAddon(AutoContentUpdateArg arg, AbstractHint hint)
         {
             Player player = Player.Get(arg.PlayerDisplay.ReferenceHub);
+
+            if (!PlayersHints.ContainsKey(player))
+            {
+                return " ";
+            }
+
+
             int index = PlayersHints[player].FindIndex(h => h == hint);
 
             if (KEAbilities.PlayersAbility[player].TryGet(index, out KEAbilities ability))
