@@ -3,23 +3,16 @@ using Exiled.API.Extensions;
 using Exiled.API.Features;
 using Exiled.API.Features.Pools;
 using Exiled.Events.EventArgs.Player;
+using KE.Utils.API.Features;
 using KE.Utils.API.Interfaces;
 using KruacentExiled.CustomRoles.CustomSCPTeam;
-using KruacentExiled.Map.Heavy;
-using KruacentExiled.Map.Others.BlackoutNDoor;
 using KruacentExiled.Map.Others.BlackoutNDoor.Events.EventArgs;
 using KruacentExiled.Map.Others.BlackoutNDoor.Events.EventArgs.DoorStuck;
 using KruacentExiled.Map.Others.BlackoutNDoor.Events.Handlers;
-using KruacentExiled.Map.Others.BlackoutNDoor.Handlers;
-using LabApi.Events.Arguments.PlayerEvents;
 using MapGeneration;
 using ServerAchievementFramework.API.Feature;
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
 
 namespace KruacentExiled.Achievements
 {
@@ -77,6 +70,8 @@ namespace KruacentExiled.Achievements
 
         private void OnPostEvent(PostEventEventArgs ev)
         {
+
+            KELog.Debug("eligible count =" + eligible.Count);
             foreach(var kvp in eligible)
             {
                 Player player = kvp.Key;
@@ -92,6 +87,7 @@ namespace KruacentExiled.Achievements
         }
         private void OnDoorStucking(DoorStuckEventArgs ev)
         {
+            
             List<Room> scproom = ListPool<Room>.Pool.Get();
             if (!ev.IsAllowed) return;
 
@@ -107,11 +103,12 @@ namespace KruacentExiled.Achievements
                     if (room != null && GetMinNumberOfDoor(room.RoomShape) == room.Doors.Count) // maybe it does count elevator doors
                     {
                         scproom.Add(room);
+                        KELog.Debug($"scp {player.Nickname} at {room.Type}");
                     }
                 }
             }
 
-            Dictionary<Room, List<Player>> playerPerRoom = new Dictionary<Room, List<Player>>();
+            Dictionary<Room, List<Player>> playerPerRoom = UnityEngine.Pool.DictionaryPool<Room, List<Player>>.Get();
 
 
             foreach (Player player in Player.Enumerable)
@@ -130,20 +127,24 @@ namespace KruacentExiled.Achievements
                             player
                         };
                     }
+                    
                 }
             }
-            foreach(var kvp in playerPerRoom)
+            ListPool<Room>.Pool.Return(scproom);
+            foreach (var kvp in playerPerRoom)
             {
                 List<Player> maybeEligible = kvp.Value;
                 if (maybeEligible.Count == 1)
                 {
+                    KELog.Debug($"adding player {maybeEligible.First().Nickname} to {kvp.Key.Type}");
                     eligible.Add(maybeEligible.First(),kvp.Key);
                 }
 
             }
-            
 
-            ListPool<Room>.Pool.Return(scproom);
+            UnityEngine.Pool.DictionaryPool<Room, List<Player>>.Release(playerPerRoom);
+
+
         }
 
         

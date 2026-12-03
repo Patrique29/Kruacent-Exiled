@@ -2,6 +2,8 @@
 using Exiled.API.Features;
 using KruacentExiled.Map.Others.BlackoutNDoor.Events.EventArgs;
 using MEC;
+using System.Security.Policy;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace KruacentExiled.Map.Others.BlackoutNDoor.Handlers
@@ -15,11 +17,8 @@ namespace KruacentExiled.Map.Others.BlackoutNDoor.Handlers
         public void StartEvent(ZoneType zone,float maxTime)
         {
             Log.Debug("start to " + zone);
-            float time = Duration;
-            if (maxTime > 1)
-            {
-                time = Mathf.Clamp(Duration, 1, maxTime);
-            }
+            float time = GetTime(Duration,maxTime);
+            
 
             try
             {
@@ -35,11 +34,19 @@ namespace KruacentExiled.Map.Others.BlackoutNDoor.Handlers
                     Events.Handlers.BlackoutNDoor.OnPostEvent(postEv);
                 });
             }
-            
-            
-
-
         }
+        protected static float GetTime(float duration, float maxTime)
+        {
+            float result = duration;
+            if (maxTime > 1)
+            {
+                result = Mathf.Clamp(duration, 1, maxTime);
+            }
+            return result;
+        }
+
+
+
 
         /// <summary>
         /// Start a <see cref="MapEvent"/> without stopping it

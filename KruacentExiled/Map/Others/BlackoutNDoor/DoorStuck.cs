@@ -1,11 +1,14 @@
 ﻿using Exiled.API.Enums;
+using Exiled.API.Features;
 using Exiled.API.Features.Doors;
 using Interactables.Interobjects.DoorUtils;
 using KE.Utils.API.Map;
 using KruacentExiled.Map;
+using KruacentExiled.Map.Others.BlackoutNDoor.Events.EventArgs;
 using KruacentExiled.Map.Others.BlackoutNDoor.Events.EventArgs.DoorStuck;
 using KruacentExiled.Map.Others.BlackoutNDoor.Events.Handlers;
 using KruacentExiled.Map.Others.BlackoutNDoor.Handlers;
+using MEC;
 using NorthwoodLib.Pools;
 using System;
 using System.Collections.Generic;
@@ -31,19 +34,48 @@ namespace KruacentExiled.Map.Others.BlackoutNDoor
         public override void Start(ZoneType zone)
         {
             bool open = UnityEngine.Random.value > .5f;
+
+            Start(zone, open);
+
+        }
+
+        internal void StartWithCustomLock(ZoneType zone,float maxTime, bool isOpen)
+        {
+            float time = GetTime(Duration, maxTime);
+
+            try
+            {
+                Start(zone,isOpen);
+            }
+            finally
+            {
+                Timing.CallDelayed(time, delegate
+                {
+                    Log.Debug("stopping");
+                    Stop(zone);
+                    PostEventEventArgs postEv = new PostEventEventArgs(this);
+                    Events.Handlers.BlackoutNDoor.OnPostEvent(postEv);
+                });
+            }
+        }
+
+
+
+        internal void Start(ZoneType zone, bool open)
+        {
             doors = HashSetPool<Door>.Shared.Rent();
-            foreach (Door door in Door.List.Where(d => d != null&& d.Zone == zone && !d.IsElevator && !BlacklistedDoor.Contains(d.Type)))
+            foreach (Door door in Door.List.Where(d => d != null && d.Zone == zone && !d.IsElevator && !BlacklistedDoor.Contains(d.Type)))
             {
                 if (door.DoorLockType == DoorLockType.None)
                 {
                     doors.Add(door);
-                    
+
                 }
             }
 
-            if(StructureSpawner.AdditionalDoors.TryGetValue(zone,out var addDoors))
+            if (StructureSpawner.AdditionalDoors.TryGetValue(zone, out var addDoors))
             {
-                foreach(DoorVariant doorVariant in addDoors)
+                foreach (DoorVariant doorVariant in addDoors)
                 {
                     Door door2 = Door.Get(doorVariant);
                     if (door2 != null && door2.DoorLockType == DoorLockType.None)
@@ -55,6 +87,8 @@ namespace KruacentExiled.Map.Others.BlackoutNDoor
 
             DoorStuckEventArgs ev = new DoorStuckEventArgs(doors, zone, open, true);
             DoorStuckHandler.OnDoorStucking(ev);
+            open = ev.LockedOpen;
+            doors = ev.Doors;
 
             if (ev.IsAllowed && ev.Doors != null)
             {
@@ -68,9 +102,8 @@ namespace KruacentExiled.Map.Others.BlackoutNDoor
             {
                 doors.Clear();
             }
-
-
         }
+
 
         private void LockDoor(Door door, bool open)
         {
@@ -83,10 +116,12 @@ namespace KruacentExiled.Map.Others.BlackoutNDoor
             bool open = UnityEngine.Random.value > .5f;
 
 
-            DoorStuckHandler.OnStopping(new StoppingEventArgs(open));
+            StoppingEventArgs ev = new StoppingEventArgs(open);
+            DoorStuckHandler.OnStopping(ev);
+
             foreach (Door door in doors)
             {
-                door.IsOpen = open;
+                door.IsOpen = ev.LockedOpen;
                 door.ChangeLock(DoorLockType.None);
             }
 
