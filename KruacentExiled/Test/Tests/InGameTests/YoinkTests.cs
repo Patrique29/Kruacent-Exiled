@@ -30,7 +30,6 @@ namespace KruacentExiled.Test.Tests.InGameTests
         public void Setup()
         {
 
-            achievement = Achievement.Get("TheKingOfSkill", "kruacent_exiled");
             ability = KEAbilities.Get("Thief");
 
 
