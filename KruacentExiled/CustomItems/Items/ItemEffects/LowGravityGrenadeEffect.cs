@@ -6,9 +6,11 @@ using KE.Utils.API.Features;
 using KruacentExiled.Achievements.CustomItems;
 using KruacentExiled.CustomItems.API.Interface;
 using MEC;
+using PlayerRoles;
 using PlayerRoles.FirstPersonControl;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace KruacentExiled.CustomItems.Items.ItemEffects
@@ -18,7 +20,7 @@ namespace KruacentExiled.CustomItems.Items.ItemEffects
         public static float Duration { get; set; } = 15f;
         public float Range { get; set; } = 10f;
 
-        public static Dictionary<Player,DateTime> affectedPlayers = new Dictionary<Player, DateTime>();
+        public static Dictionary<Player,DateTime> affectedPlayers { get; set; } = new Dictionary<Player, DateTime>();
 
         public override void Effect(UsedItemEventArgs ev)
         {
@@ -33,7 +35,13 @@ namespace KruacentExiled.CustomItems.Items.ItemEffects
         {
             ev.IsAllowed = false;
 
-            if(ev.TargetsToAffect.Count == Player.Count && !ev.Player.IsHost)
+            
+
+            int playingPlayerCount = Player.Count - Player.Enumerable.Count(p => p.Role == RoleTypeId.Filmmaker || p.Role == RoleTypeId.Overwatch);
+
+            KELog.Debug($"target = {ev.TargetsToAffect.Count} ; player count = {playingPlayerCount}");
+
+            if(ev.TargetsToAffect.Count == playingPlayerCount && !ev.Player.IsHost)
             {
                 MoonWalk.GiveAchievementStatic(ev.Player);
             }
@@ -52,7 +60,8 @@ namespace KruacentExiled.CustomItems.Items.ItemEffects
             if (player.Role is FpcRole fpcRole) 
             { 
                 fpcRole.Gravity = FpcGravityController.DefaultGravity * 0.15f;
-                affectedPlayers.Add(player,DateTime.Now);
+
+                affectedPlayers[player] = DateTime.Now;
             }
 
             Timing.CallDelayed(Duration, () =>
