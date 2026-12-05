@@ -20,18 +20,28 @@ namespace KruacentExiled.Commands.DebugCommands.Test
 
         public override string Description => "Start all tests";
 
-        public override string[] Usage => new string[] { "<Unit,InGame,Both>" };
+        public override string[] Usage => new string[] { "<Unit,InGame,Both> <NameClassToTest>" };
 
         public const string Both = "BOTH";
 
         public override bool ExecuteCommand(ArraySegment<string> arguments, ICommandSender sender, out string response)
         {
             string arg = string.Empty;
+            string filter = string.Empty;
 
             if (arguments.Count >= 1)
             {
-                arg = arguments.At(0);
+                arg = arguments.At(0).ToUpper();
             }
+
+            if(arguments.Count >= 2)
+            {
+                filter = arguments.At(1);
+            }
+
+            KELog.Debug(arg);
+            KELog.Debug(filter);
+            
 
             switch (arg)
             {
@@ -41,16 +51,17 @@ namespace KruacentExiled.Commands.DebugCommands.Test
                     break;
                 case "INGAME":
                 case "IG":
-                    MainPlugin.TestHandler.StartInGameTest();
+                    MainPlugin.TestHandler.StartInGameTest(filter);
                     break;
                 case "BOTH": 
                 case "B":
-                default:
                     MainPlugin.TestHandler.Start();
+                    break;
+                default:
                     break;
 
             }
-            response = "ok";
+            response = "are tests running " + MainPlugin.TestHandler.TestRunning;
             return true;
 
 

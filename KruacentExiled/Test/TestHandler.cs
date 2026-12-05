@@ -2,6 +2,7 @@
 using Exiled.API.Features;
 using InventorySystem.Items.Firearms.Modules.Scp127;
 using KE.Utils.API;
+using KE.Utils.API.Features;
 using KruacentExiled.Test.Attributes;
 using MEC;
 using System;
@@ -32,15 +33,30 @@ namespace KruacentExiled.Test
             UnitTest(assembly);
         }
 
-
-        public void StartInGameTest()
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="filter">The name of class to test</param>
+        public void StartInGameTest(string filter = null)
         {
             Assembly assembly = Assembly.GetCallingAssembly();
-            Timing.RunCoroutine(InGame(assembly));
+            handle = Timing.RunCoroutine(InGame(assembly, filter));
+            
         }
 
 
-        private IEnumerator<float> InGame(Assembly assembly)
+        private CoroutineHandle handle;
+
+        public bool TestRunning
+        {
+            get
+            {
+                return Timing.IsRunning(handle);
+            }
+        }
+
+
+        private IEnumerator<float> InGame(Assembly assembly,string filter)
         {
             int count = 0;
             int countSuccess = 0;
@@ -51,11 +67,12 @@ namespace KruacentExiled.Test
             }
 
             yield return Timing.WaitForSeconds(1);
+            IdleMode.IdleModeEnabled = false;
             bool wasLocked = Round.IsLocked;
             Round.IsLocked = true;
             Round.Start();
 
-            yield return Timing.WaitForSeconds(5);
+            yield return Timing.WaitForSeconds(1);
 
             foreach (Type type in assembly.GetTypes())
             {
@@ -64,6 +81,12 @@ namespace KruacentExiled.Test
 
                 if (type.IsAbstract)
                     continue;
+
+                if (!string.IsNullOrWhiteSpace(filter) && type.Name != filter)
+                {
+                    KELog.Debug($"type.Name != filter ; {type.Name} {filter}");
+                    continue;
+                }
 
                 object instance = Activator.CreateInstance(type);
 
@@ -168,7 +191,7 @@ namespace KruacentExiled.Test
 
 
 
-            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.Cyan);
+            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.DarkGreen);
             int testFailed = count - countSuccess;
             if (testFailed > 0)
             {
@@ -227,7 +250,7 @@ namespace KruacentExiled.Test
                     }
                 }
             }
-            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.Cyan);
+            Log.SendRaw($"Test passed : {countSuccess}/{count}", ConsoleColor.DarkGreen);
             int testFailed = count - countSuccess;
             if (testFailed > 0)
             {
