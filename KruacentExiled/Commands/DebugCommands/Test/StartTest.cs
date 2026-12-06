@@ -39,9 +39,6 @@ namespace KruacentExiled.Commands.DebugCommands.Test
                 filter = arguments.At(1);
             }
 
-            KELog.Debug(arg);
-            KELog.Debug(filter);
-            
 
             switch (arg)
             {
@@ -61,7 +58,18 @@ namespace KruacentExiled.Commands.DebugCommands.Test
                     break;
 
             }
-            response = "are tests running " + MainPlugin.TestHandler.TestRunning;
+
+            if (MainPlugin.TestHandler.TestRunning)
+            {
+                response = "a test is running";
+            }
+            else
+            {
+                response = "no tests are running ";
+            }
+
+
+                
             return true;
 
 

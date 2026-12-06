@@ -70,6 +70,8 @@ namespace KruacentExiled.Test
             IdleMode.IdleModeEnabled = false;
             bool wasLocked = Round.IsLocked;
             Round.IsLocked = true;
+
+            Respawn.PauseWaves();
             Round.Start();
 
             yield return Timing.WaitForSeconds(1);
@@ -198,7 +200,7 @@ namespace KruacentExiled.Test
                 Log.SendRaw($"Test failed : {testFailed}/{count}", ConsoleColor.DarkRed);
             }
 
-
+            Respawn.ResumeWaves();
             Round.IsLocked = wasLocked;
             yield return 0;
         }
