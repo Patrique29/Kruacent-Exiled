@@ -2,6 +2,7 @@
 using Exiled.API.Features.Pools;
 using Exiled.Events.EventArgs.Player;
 using Exiled.Events.EventArgs.Server;
+using KE.Utils.API.Features;
 using KE.Utils.API.Interfaces;
 using PlayerRoles;
 using ServerAchievementFramework.API.Feature;
@@ -65,8 +66,10 @@ namespace KruacentExiled.Achievements.Old
         private class LastPlayerKill
         {
             public Player player;
-            public DateTime lastkill;
             public byte counter;
+            private DateTime limit;
+            private bool isSet = false;
+
 
             public LastPlayerKill(Player player)
             {
@@ -80,19 +83,31 @@ namespace KruacentExiled.Achievements.Old
 
             public void AddKill()
             {
-                if (lastkill.AddSeconds(Time) <= DateTime.Now)
+                if (!isSet)
+                {
+                    limit = DateTime.Now.AddSeconds(Time);
+                    isSet = true;
+                }
+
+
+                if (DateTime.Now <= limit)
                 {
                     counter++;
+                    KELog.Debug("current =" + counter);
                 }
                 else
                 {
-                    counter = 0;
+                    Reset();
                 }
-                lastkill = DateTime.Now;
             }
 
 
-
+            private void Reset()
+            {
+                KELog.Debug("reset");
+                counter = 0;
+                isSet = false;
+            }
         }
     }
 }
