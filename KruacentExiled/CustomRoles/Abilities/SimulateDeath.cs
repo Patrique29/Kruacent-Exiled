@@ -1,4 +1,5 @@
 ﻿using Exiled.API.Enums;
+using Exiled.API.Extensions;
 using Exiled.API.Features;
 using Exiled.API.Features.Items;
 using Exiled.API.Features.Pickups;
@@ -8,9 +9,11 @@ using KE.Utils.API.GifAnimator;
 using KruacentExiled.CustomRoles.API.Features;
 using KruacentExiled.CustomRoles.API.Interfaces;
 using KruacentExiled.CustomRoles.API.Interfaces.Ability;
+using KruacentExiled.GlobalEvents.GE;
 using LabApi.Events.Arguments.Scp049Events;
 using MEC;
 using Mirror;
+using PlayerRoles;
 using PlayerRoles.PlayableScps.Scp049;
 using PlayerRoles.Ragdolls;
 using PlayerStatsSystem;
@@ -101,11 +104,45 @@ namespace KruacentExiled.CustomRoles.Abilities
        
         public void ActionAfterAbility(Player player)
         {
+            byte unitId = 0;
+            if (player.Role.Base is HumanRole human)
+            {
+                human.UnitNameId = unitId;
+            }
+
+            RoleTypeId oldRole = Impostor.GetFakeRole(player);
+
+            if (oldRole.IsFpcRole())
+            {
+                KruacentExiled.MainPlugin.FakeInvisibilityHandler.RemoveInvisibleWithRole(player, oldRole, unitId);
+            }
+            else
+            {
+                KruacentExiled.MainPlugin.FakeInvisibilityHandler.RemoveInvisible(player);
+            }
             ApplyOldPlayerState(player);
         }
 
         protected override void AbilityRemoved(Player player)
         {
+
+            byte unitId = 0;
+            if (player.Role.Base is HumanRole human)
+            {
+                human.UnitNameId = unitId;
+            }
+
+            RoleTypeId oldRole = Impostor.GetFakeRole(player);
+
+            if (oldRole.IsFpcRole())
+            {
+                KruacentExiled.MainPlugin.FakeInvisibilityHandler.RemoveInvisibleWithRole(player, oldRole, unitId);
+            }
+            else
+            {
+                KruacentExiled.MainPlugin.FakeInvisibilityHandler.RemoveInvisible(player);
+            }
+
             ApplyOldPlayerState(player);
             base.AbilityRemoved(player);
         }
@@ -139,7 +176,10 @@ namespace KruacentExiled.CustomRoles.Abilities
             player.Scale = Vector3.one * 0.2f;
             player.IsGodModeEnabled = true;
 
-            player.EnableEffect(EffectType.Invisible, Duration);
+            //player.EnableEffect(EffectType.Invisible, Duration);
+            KruacentExiled.MainPlugin.FakeInvisibilityHandler.MakeInvisible(player);
+
+
             player.EnableEffect(EffectType.Ensnared, Duration);
 
             TargetCountHider.Hide(player);

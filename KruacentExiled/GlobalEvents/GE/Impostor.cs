@@ -7,12 +7,15 @@ using Exiled.API.Features;
 using GlobalEventFramework.API.Interfaces;
 using GlobalEventFramework.API.Enums;
 using GlobalEventFramework.API.Features;
+using PlayerRoles;
 
 namespace KruacentExiled.GlobalEvents.GE
 {
     public class Impostor : GlobalEvent, IAsyncStart
     {
-        public override string Name { get; set; } = "Impostor";
+
+        public const string GlobalEventName = "Impostor";
+        public override string Name { get; set; } = GlobalEventName;
         public override string Description { get; } = "Ne vous fiez pas aux apparences !";
         public override string[] AltDescription => new string[]
         {
@@ -24,6 +27,8 @@ namespace KruacentExiled.GlobalEvents.GE
 
         public IEnumerator<float> Start()
         {
+            _originalNicknames = new List<string>();
+            _originalRoles = new List<RoleTypeId>();
             while (!Round.IsEnded)
             {
                 yield return Timing.WaitForSeconds(UnityEngine.Random.Range(180, 300));
@@ -32,6 +37,36 @@ namespace KruacentExiled.GlobalEvents.GE
                 ChangingSCPApparence();
             }
         }
+
+        public override void Init()
+        {
+            _currentFakeRole = new Dictionary<Player, RoleTypeId>();
+            base.Init();
+        }
+        public override void Destroy()
+        {
+            _currentFakeRole.Clear();
+            _currentFakeRole = null;
+            base.Destroy();
+        }
+
+
+        
+        /// <summary>
+        /// Return the current appearance role of the player
+        /// </summary>
+        /// <param name="player"></param>
+        /// <returns>return <see cref="RoleTypeId.None"/> when the player is not found</returns>
+        public static RoleTypeId GetFakeRole(Player player)
+        {
+            _currentFakeRole.TryGetValue(player, out RoleTypeId result);
+            return result;
+        }
+
+        private List<string> _originalNicknames;
+        private List<RoleTypeId> _originalRoles;
+
+        private static Dictionary<Player, RoleTypeId> _currentFakeRole = null;
 
         private void ChangingHumanApparence()
         {
@@ -53,15 +88,30 @@ namespace KruacentExiled.GlobalEvents.GE
             playerInServer.ShuffleList();
 
             // Copier les données actuelles des joueurs
-            var originalNicknames = playerInServer.Select(p => p.Nickname).ToList();
-            var originalRoles = playerInServer.Select(p => p.Role).ToList();
+
+            _originalNicknames.Clear();
+            _originalRoles.Clear();
+
+            foreach (Player player in Player.Enumerable)
+            {
+                _originalNicknames.Add(player.Nickname);
+                _originalRoles.Add(player.Role.Type);
+            }
+            RoleTypeId nextRole;
+            Player currentPlayer;
+            _currentFakeRole.Clear();
 
             // Permutation circulaire des rôles et pseudonymes
             for (int i = 0; i < playerInServer.Count; i++)
             {
                 int nextIndex = (i + 1) % playerInServer.Count;
-                playerInServer[i].ChangeAppearance(originalRoles[nextIndex]);
-                playerInServer[i].DisplayNickname = originalNicknames[nextIndex];
+                currentPlayer = playerInServer[i];
+
+                nextRole = _originalRoles[nextIndex];
+                currentPlayer.ChangeAppearance(nextRole);
+                _currentFakeRole.Add(currentPlayer,nextRole);
+
+                playerInServer[i].DisplayNickname = _originalNicknames[nextIndex];
             }
 
             // Debug : afficher les correspondances après permutation
@@ -69,7 +119,7 @@ namespace KruacentExiled.GlobalEvents.GE
             for (int i = 0; i < playerInServer.Count; i++)
             {
                 int nextIndex = (i + 1) % playerInServer.Count;
-                Log.Debug($"{originalNicknames[i]} ({originalRoles[i]}) -> {originalNicknames[nextIndex]} ({originalRoles[nextIndex]})");
+                Log.Debug($"{_originalNicknames[i]} ({_originalRoles[i]}) -> {_originalNicknames[nextIndex]} ({_originalRoles[nextIndex]})");
             }
         }
 

@@ -34,6 +34,7 @@ namespace KruacentExiled
         public static AudioHandler AudioHandler { get; private set; }
 
         public static TestHandler TestHandler { get; private set; }
+        internal static FakeInvisibilityHandler FakeInvisibilityHandler { get; private set; }
 
         private static Harmony harmony;
 
@@ -84,7 +85,7 @@ namespace KruacentExiled
             AudioHandler = new AudioHandler(Config.Debug);
             AudioHandler.SubscribeEvents();
 
-
+            FakeInvisibilityHandler = new FakeInvisibilityHandler();
             RoomCustomPoint.Populate();
 
             Timing.CallDelayed(10, () =>
@@ -114,6 +115,7 @@ namespace KruacentExiled
                 Log.Info(plugin.Name + " has been disabled!");
 
             }
+            FakeInvisibilityHandler.RemoveAll();
             Exiled.Events.Handlers.Map.Generated -= OnGenerated;
             LabApi.Events.Handlers.ServerEvents.RoundEnded -= OnRoundEnded;
             LabApi.Events.Handlers.ServerEvents.RoundRestarted -= OnRoundRestarted;
@@ -124,6 +126,7 @@ namespace KruacentExiled
 
             Instance = null;
             AudioHandler = null;
+            FakeInvisibilityHandler = null;
 
             base.OnDisabled();
         }

@@ -12,6 +12,7 @@ using KruacentExiled.CustomRoles.API.Interfaces;
 using KruacentExiled.CustomRoles.CustomSCPTeam;
 using KruacentExiled.CustomSpawnPoint;
 using KruacentExiled.CustomSpawnPoint.Spawned;
+using KruacentExiled.GlobalEvents.GE;
 using KruacentExiled.Misc.Features.Spawn;
 using MEC;
 using PlayerRoles;
@@ -177,7 +178,30 @@ namespace KruacentExiled.CustomRoles.CR.Human
         {
             if (player is null) return;
             player.EnableEffect(EffectType.Flashed, 1, 5);
-            player.EnableEffect(EffectType.Invisible, 1, 6);
+            KruacentExiled.MainPlugin.FakeInvisibilityHandler.MakeInvisible(player);
+
+            Timing.CallDelayed(6, () =>
+            {
+                byte unitId = 0;
+                if (player.Role.Base is HumanRole human)
+                {
+                    human.UnitNameId = unitId;
+                }
+
+                RoleTypeId oldRole = Impostor.GetFakeRole(player);
+
+                if (oldRole.IsFpcRole())
+                {
+                    KruacentExiled.MainPlugin.FakeInvisibilityHandler.RemoveInvisibleWithRole(player,oldRole, unitId);
+                }
+                else
+                {
+                    KruacentExiled.MainPlugin.FakeInvisibilityHandler.RemoveInvisible(player);
+                }
+
+                    
+            });
+
 
 
             Room room = player.Zone.RandomSafeRoom();
